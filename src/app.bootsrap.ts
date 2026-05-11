@@ -1,0 +1,67 @@
+import { globalErrorHandler, NotFoundExeption } from './utils/response/error.response';
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { authRouter, commentsRouter, postRouter, userRouter } from "./modules";
+import { corsOptions } from './utils/cors/cors';
+import { customRateLimiter } from './utils/ratelimitter/ratelimitter';
+import connectionDB from './DB/connectionDB';
+
+
+
+export const bootstrap = async () => {
+  const app: express.Express = express();
+  // global middlewares
+  app.use(cors(corsOptions));
+  app.use(express.json());
+  app.use(helmet(), customRateLimiter);
+
+  //DB connection
+  await connectionDB();
+
+  // base - routing 
+  app.get(
+    "/",
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      res.send("Hello World!");
+    },
+  );
+
+  //app - routing
+  app.use("/auth", authRouter);
+  app.use("/user", userRouter);
+  app.use("/comments", commentsRouter);
+  app.use("/post", postRouter);
+
+  app.use(globalErrorHandler)
+
+  //invalid route handling
+  app.use(
+    "/*dummy",
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      throw new NotFoundExeption('Not found Handlar')
+    },
+  );
+
+  // global error handling
+  app.use(globalErrorHandler);
+
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => {
+    console.log(`Server is running on port ${port}`);
+  });
+
+  console.log(` Application bootstrapped successfully🔥`);
+};
+
+
+
+
