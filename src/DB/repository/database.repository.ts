@@ -1,7 +1,8 @@
+
 ///base repository
 
 import {
-  CreateOptions,
+  AnyKeys,
   HydratedDocument,
   Model,
   MongooseBaseQueryOptions,
@@ -9,9 +10,11 @@ import {
   ProjectionType,
   QueryFilter,
   QueryOptions,
+  SaveOptions,
   UpdateQuery,
   UpdateWriteOpResult,
 } from "mongoose";
+
 
 export abstract class DataBaseRepository<TDocument> {
   constructor(protected readonly model: Model<TDocument>) {}
@@ -52,12 +55,20 @@ export abstract class DataBaseRepository<TDocument> {
     data,
     options,
   }: {
-    data: Array<Partial<TDocument>>;
-    options?: CreateOptions | undefined;
+    data: Partial<TDocument>[] | Partial<TDocument>;
+    options?: SaveOptions | undefined;
   }): Promise<HydratedDocument<TDocument>[] | undefined> {
     return await this.model.create(data as any, options);
   }
 
+    async insertMany({
+    data,
+  }: {
+    data: AnyKeys<TDocument>;
+   
+  })  {
+    return await this.model.insertMany(data as any);
+  }
   async updateOne({
     filter,
     update,

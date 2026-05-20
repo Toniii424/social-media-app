@@ -2,7 +2,7 @@
 node_modules
 dist
 src/config/.env.dev
-src/config/.env.prod
+src/config/.env.prod 
 
 
 

@@ -1,6 +1,6 @@
 
 import { Model } from "mongoose";
-import { DataBaseRepository } from "../database.repository";
+import { DataBaseRepository } from "./database.repository";
 import { IUser } from "../Models/user.model";
 
 

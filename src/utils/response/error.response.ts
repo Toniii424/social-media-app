@@ -22,7 +22,7 @@ export class BadRequestException extends ApplicationException {
   }
 }
 
-export class NotFoundExeption extends ApplicationException {
+export class NotFoundException extends ApplicationException {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options, 404);
     this.name = this.constructor.name;

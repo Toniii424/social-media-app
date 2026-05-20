@@ -1,4 +1,5 @@
-import { globalErrorHandler, NotFoundExeption } from './utils/response/error.response';
+import { UserRepository } from './DB/repository/user.repo';
+import { globalErrorHandler, NotFoundException } from './utils/response/error.response';
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -6,6 +7,8 @@ import { authRouter, commentsRouter, postRouter, userRouter } from "./modules";
 import { corsOptions } from './utils/cors/cors';
 import { customRateLimiter } from './utils/ratelimitter/ratelimitter';
 import connectionDB from './DB/connectionDB';
+import { redisConnection } from './DB/redis/redis.connection';
+import { UserModel } from './DB/Models/user.model';
 
 
 
@@ -18,6 +21,7 @@ export const bootstrap = async () => {
 
   //DB connection
   await connectionDB();
+  await redisConnection()
 
   // base - routing 
   app.get(
@@ -37,20 +41,27 @@ export const bootstrap = async () => {
   app.use("/comments", commentsRouter);
   app.use("/post", postRouter);
 
-  app.use(globalErrorHandler)
-
   //invalid route handling
   app.use(
-    "/*dummy",
+    "/dummy",
     (
       req: express.Request,
       res: express.Response,
       next: express.NextFunction,
     ) => {
-      throw new NotFoundExeption('Not found Handlar')
+      throw new NotFoundException('Not found Handler')
     },
   );
 
+const userRepo = new UserRepository(UserModel);
+const user = await userRepo.insertMany({
+  data: {
+    username: "Ali Ahmed",
+    email: `${Date.now()}@GMAIL.COM`,
+    password: "Ali@123",
+    phone: "236546514654",
+  },
+});
   // global error handling
   app.use(globalErrorHandler);
 
@@ -59,7 +70,7 @@ export const bootstrap = async () => {
     console.log(`Server is running on port ${port}`);
   });
 
-  console.log(` Application bootstrapped successfully🔥`);
+  console.log(`Application bootstrapped successfully🔥`);
 };
 
 

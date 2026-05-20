@@ -1,8 +1,12 @@
-import { RoleEnum } from "./../../utils/enums/auth.enums";
+import { ProviderEnum, RoleEnum } from "./../../utils/enums/auth.enums";
 import mongoose, { HydratedDocument, Schema } from "mongoose";
 
 import { GenderEnum } from "../../utils/enums/auth.enums";
-
+import { genrateHash } from "../../utils/security/hash";
+import { encrypt } from "../../utils/security/encryption";
+import { emailEvents } from "../../utils/events/email.events";
+import { generateOTP } from "../../utils/security/otp";
+import { log } from "console";
 
 //interface
 export interface IUser {
@@ -17,11 +21,15 @@ export interface IUser {
   password: string;
   resetPasswordOTP?: string;
 
-  phone?: string;
+  profilePic?: string;
+
+  phone: string;
   address?: string;
   gender?: GenderEnum;
   role?: RoleEnum;
+  provider?: ProviderEnum;
 
+  changeCredentialsTime: Date;
   createdAt: Date;
   updatedAt?: Date;
 }
@@ -56,9 +64,14 @@ export const UserSchema = new Schema<IUser>(
     },
     password: {
       type: String,
-      required: true,
+      required: function (): boolean {
+        return this.provider === ProviderEnum.SYSTEM;
+      },
       minlength: 6,
       maxlength: 100,
+    },
+    profilePic: {
+      type: String,
     },
     resetPasswordOTP: {
       type: String,
@@ -80,6 +93,15 @@ export const UserSchema = new Schema<IUser>(
       enum: Object.values(RoleEnum),
       default: RoleEnum.user,
     },
+    provider: {
+      type: String,
+      enum: Object.values(ProviderEnum),
+      default: ProviderEnum.SYSTEM,
+    },
+    changeCredentialsTime: {
+      type: Date,
+      default: Date.now,
+    },
     createdAt: {
       type: Date,
       default: Date.now,
@@ -100,16 +122,58 @@ export const UserSchema = new Schema<IUser>(
   },
 );
 
+UserSchema.virtual("username")
+  .set(function (value: string) {
+    const [firstName, lastName] = value.split(" ") || [];
+    this.set({ firstName, lastName });
+  })
+  .get(function () {
+    return `${this.firstName} ${this.lastName}`;
+  });
 
-UserSchema.virtual("username").set(function ( value: string) {
-  const [firstName, lastName] = value.split(" ") ||[];
-  this.set({firstName, lastName});
-}).get(function () {
-  return `${this.firstName} ${this.lastName}`;
+UserSchema.pre("validate", function () {
+  this.email = this.email.toLocaleLowerCase().trim();
+});
+
+UserSchema.pre(
+  "save",
+  async function (this: HUserDocument & { wasNew: boolean }) {
+    this.wasNew = this.isNew;
+    if (this.isModified("password")) {
+      this.password = await genrateHash(this.password);
+    }
+    if (this.isModified("phone")) {
+      this.phone = await encrypt(this.phone);
+    }
+  },
+);
+
+UserSchema.post("save", async function () {
+  const that = this as HUserDocument & { wasNew: boolean };
+  console.log(that.wasNew);
+  if (that.wasNew) {
+    await emailEvents.emit("confirmEmail", {
+      otp: generateOTP(),
+      to: this.email,
+      username: this.username,
+    });
+  }
 });
 
 
+UserSchema.pre("updateOne" ,{document:true} ,async function(){
+  console.log(this);
+  
+})
 
+// UserSchema.pre("insertMany", async function (docs) {
+//   console.log(this, docs);
+// });
+
+// UserSchema.post("insertMany", async function (docs, next) {
+//   console.log(this, docs);
+//   next();
+// });
 
 export const UserModel = mongoose.model<IUser>("User", UserSchema);
 

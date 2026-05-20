@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { ZodError, ZodType } from "zod";
 import { z } from "zod";
 import { BadRequestException } from "../utils/response/error.response";
+import { LogoutTypeEnum } from "../utils/enums/auth.enums";
 
 type KeyRequestType = keyof Request;
 type SchemaType = Partial<Record<KeyRequestType, ZodType>>;
@@ -61,4 +62,6 @@ export const generalfieldValidation = {
   }),
   phone: z.string({ error: "phone must be string" }).min(10).max(15),
   otp: z.string({ error: "otp must be string" }).regex(/^\d{4,6}$/, { error: "otp must be a numeric string of 4 to 6 characters" }),
+  flag:z.enum(LogoutTypeEnum),
+  
 };

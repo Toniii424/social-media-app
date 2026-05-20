@@ -8,7 +8,6 @@ export const loginSchema = {
   }),
 };
 
-
 export const confirmEmailSchema = {
   body: z.strictObject({
     email: generalfieldValidation.email,
@@ -42,4 +41,10 @@ export const signupSchema = {
         });
       }
     }),
+};
+
+export const logoutSchema = {
+  body: z.strictObject({
+   flag:generalfieldValidation.flag
+  }),
 };
